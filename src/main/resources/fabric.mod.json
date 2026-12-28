@@ -3,7 +3,7 @@
   "id": "astolforide",
   "version": "${version}",
   "name": "Astolfo Ride",
-  "description": "Puts a 3D blocky Astolfo on your shoulders with legs draped around your neck.",
+  "description": "Puts a 3D Astolfo on your shoulders with legs draped around your neck.",
   "authors": ["Daban"],
   "environment": "client",
   "entrypoints": {

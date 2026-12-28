@@ -25,23 +25,31 @@ public class AstolfoFeatureRenderer extends FeatureRenderer<PlayerEntityRenderSt
             OrderedRenderCommandQueue queue,
             int light,
             PlayerEntityRenderState state,
-            float limbAngle,
-            float limbDistance
+            float headYawDegrees,
+            float headPitchDegrees
     ) {
         if (!AstolfoRideClient.enabled || state.invisible) {
             return;
         }
 
         matrices.push();
-        // Attach to player's body pivot so Astolfo follows sneaking, swimming, and running
+        // Attach to player's body pivot so Astolfo follows sneaking, swimming, and sprinting
         this.getContextModel().body.applyTransform(matrices);
 
-        this.model.updateBounce(limbAngle, limbDistance, state.age);
+        // 4x internal model units scaled by 0.25 -> crisp high-res UV detail & sculpted proportions
+        matrices.scale(0.25F, 0.25F, 0.25F);
+
+        // Use real walk-cycle state fields (NOT headYawDegrees / headPitchDegrees!)
+        this.model.updateAnimation(
+                state.limbSwingAnimationProgress,
+                state.limbSwingAmplitude,
+                state.age
+        );
 
         queue.submitModelPart(
                 this.model.getRoot(),
                 matrices,
-                RenderLayers.entityCutout(TEXTURE),
+                RenderLayers.entityCutoutNoCull(TEXTURE),
                 light,
                 OverlayTexture.DEFAULT_UV,
                 null
