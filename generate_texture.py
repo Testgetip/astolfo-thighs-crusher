@@ -1,8 +1,59 @@
 import os
-from PIL import Image, ImageDraw, ImageFilter
+import struct
+import subprocess
+import sys
 
+OUT_PATH = "src/main/resources/assets/astolforide/textures/entity/astolfo.png"
 SCALE = 4
 LW, LH = 512, 256
+EXPECTED_W, EXPECTED_H = LW * SCALE, LH * SCALE
+
+
+def is_expected_png(path, expected_w, expected_h):
+    """Return True if path is a valid PNG matching the expected dimensions (stdlib only)."""
+    try:
+        with open(path, "rb") as f:
+            header = f.read(24)
+        if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+            return False
+        if header[12:16] != b"IHDR":
+            return False
+        w, h = struct.unpack(">II", header[16:24])
+        return w == expected_w and h == expected_h
+    except OSError:
+        return False
+
+
+def ensure_pillow():
+    """Import Pillow, installing it automatically if missing (handles PEP 668)."""
+    try:
+        from PIL import Image, ImageDraw, ImageFilter
+        return Image, ImageDraw, ImageFilter
+    except ModuleNotFoundError:
+        print("Pillow not found; installing pillow...")
+        install_cmds = [
+            [sys.executable, "-m", "pip", "install", "--quiet", "--break-system-packages", "pillow"],
+            [sys.executable, "-m", "pip", "install", "--quiet", "pillow"],
+        ]
+        last_err = None
+        for cmd in install_cmds:
+            try:
+                subprocess.check_call(cmd)
+                break
+            except subprocess.CalledProcessError as e:
+                last_err = e
+        else:
+            raise RuntimeError(f"Failed to install Pillow automatically: {last_err}")
+        from PIL import Image, ImageDraw, ImageFilter
+        return Image, ImageDraw, ImageFilter
+
+
+if is_expected_png(OUT_PATH, EXPECTED_W, EXPECTED_H):
+    print(f"Found valid {EXPECTED_W}x{EXPECTED_H} texture at {OUT_PATH}; skipping regeneration.")
+    sys.exit(0)
+
+Image, ImageDraw, ImageFilter = ensure_pillow()
+
 W, H = LW * SCALE, LH * SCALE
 
 img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
